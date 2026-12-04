@@ -1,0 +1,11 @@
+{
+  "name": "velvetkey-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VelvetKey.com - Luxury Vacation Rental Marketplace",
+  "scripts": {
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "build:frontend": "cd frontend && npm run build"
+  }
+}

@@ -1,0 +1,147 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  admin
+  host
+  guest
+}
+
+enum PropertyStatus {
+  pending
+  approved
+  rejected
+  suspended
+}
+
+model User {
+  id            String      @id @default(uuid())
+  name          String
+  email         String      @unique
+  passwordHash  String      @map("password_hash")
+  role          Role        @default(guest)
+  isActive      Boolean     @default(true) @map("is_active")
+  avatarUrl     String?     @map("avatar_url")
+  phoneNumber   String?     @map("phone_number")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  properties    Property[]
+  bookings      Booking[]
+  reviews       Review[]
+  wishlists     Wishlist[]
+
+  @@map("users")
+}
+
+model Property {
+  id              String          @id @default(uuid())
+  hostId          String          @map("host_id")
+  host            User            @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  title           String
+  description     String          @db.Text
+  propertyType    String          @map("property_type") // Villa, Apartment, Hotel, Cabin
+  country         String
+  state           String
+  city            String
+  address         String          @db.Text
+  pricePerNight   Decimal         @map("price_per_night") @db.Decimal(10, 2)
+  cleaningFee     Decimal         @default(0) @map("cleaning_fee") @db.Decimal(10, 2)
+  bedrooms        Int
+  bathrooms       Int
+  maxGuests       Int             @map("max_guests")
+  status          PropertyStatus  @default(pending)
+  rejectionReason String?         @map("rejection_reason")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  images          PropertyImage[]
+  bookings        Booking[]
+  reviews         Review[]
+  wishlists       Wishlist[]
+  amenities       PropertyAmenity[]
+
+  @@map("properties")
+}
+
+model PropertyImage {
+  id          String    @id @default(uuid())
+  propertyId  String    @map("property_id")
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  imageUrl    String    @map("image_url")
+  publicId    String?   @map("public_id")
+  isCover     Boolean   @default(false) @map("is_cover")
+  orderIndex  Int       @default(0) @map("order_index")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("property_images")
+}
+
+model Amenity {
+  id          String            @id @default(uuid())
+  name        String            @unique
+  icon        String
+  properties  PropertyAmenity[]
+
+  @@map("amenities")
+}
+
+model PropertyAmenity {
+  propertyId  String    @map("property_id")
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenityId   String    @map("amenity_id")
+  amenity     Amenity   @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, amenityId])
+  @@map("property_amenities")
+}
+
+model Booking {
+  id            String    @id @default(uuid())
+  propertyId    String    @map("property_id")
+  property      Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  guestId       String    @map("guest_id")
+  guest         User      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  startDate     DateTime  @map("start_date")
+  endDate       DateTime  @map("end_date")
+  guestsCount   Int       @default(1) @map("guests_count")
+  totalPrice    Decimal   @map("total_price") @db.Decimal(10, 2)
+  status        String    @default("pending") // pending, confirmed, cancelled
+  paymentStatus String    @default("paid") @map("payment_status") // pending, paid, refunded
+  paymentMethod String?   @map("payment_method") // UPI, Card, NetBanking
+  transactionId String?   @map("transaction_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@map("bookings")
+}
+
+model Review {
+  id          String    @id @default(uuid())
+  propertyId  String    @map("property_id")
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating      Int       @default(5)
+  comment     String    @db.Text
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("reviews")
+}
+
+model Wishlist {
+  id          String    @id @default(uuid())
+  propertyId  String    @map("property_id")
+  property    Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId      String    @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, propertyId])
+  @@map("wishlists")
+}
